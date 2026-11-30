@@ -285,7 +285,7 @@ private final class FullScreenTurn {
 
 extension Browser {
     /// Profiles in one window, in a window it applies to.
-    var merges: Bool { OneWindow.on && !isPopup }
+    var merges: Bool { OneWindow.on && !isPopup && !privateWindow }
 
     /// Every space this window can go to, in order: its profile's, and with
     /// profiles in one window every profile's, profile by profile.

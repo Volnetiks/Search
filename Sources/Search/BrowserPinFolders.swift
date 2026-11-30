@@ -36,7 +36,7 @@ extension Browser {
     /// Whether the pinned rows are drawn in folders now: the switch on, the
     /// rows shown, and a folder to draw. With none, the rows are drawn as
     /// they always were.
-    var showsPinFolderRows: Bool { prefs.showsPinFolders && !pinFolders.isEmpty }
+    var showsPinFolderRows: Bool { prefs.showsPinFolders && !privateWindow && !pinFolders.isEmpty }
 
     /// The pinned rows as drawn, folders and all.
     func pinRowLines() -> [PinRowLine] {

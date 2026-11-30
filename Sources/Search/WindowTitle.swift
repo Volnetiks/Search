@@ -67,7 +67,9 @@ struct WindowTitle: View {
     /// Names the window for the tab in front. Also called as the window is
     /// first set (WindowSetup), so its name doesn't wait for the next change.
     static func set(_ tab: Tab, in window: NSWindow) {
-        let title = name(page: tab.name ?? tab.title, private: tab.shy)
+        // A private window is that, whichever of its tabs is in front.
+        let title = Browsers.browser(for: window)?.privateWindow == true ? "Private Window"
+            : name(page: tab.name ?? tab.title, private: tab.shy)
         guard window.title != title else { return }
         window.title = title
         // A new title makes AppKit lay the title bar out again, and the

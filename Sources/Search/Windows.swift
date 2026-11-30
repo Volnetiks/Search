@@ -107,7 +107,9 @@ enum Browsers {
     /// under (#204); a test run's own.
     static let sceneID = Store.world.map { "search (\($0))" } ?? "search"
 
-    static var primary: Browser? { all.first }
+    /// The oldest window, whose frame and space windows.json keeps first:
+    /// never a private one, which is never written down.
+    static var primary: Browser? { all.first { !$0.privateWindow } }
     static var front: Browser? { Front.shared.browser ?? all.last }
     /// The browser to act on when a menu or a link needs one.
     static var acting: Browser { front ?? SceneSlot.shared.browser }
@@ -115,7 +117,7 @@ enum Browsers {
     /// window's. The one whose space a link from another app takes when
     /// nothing asks for another.
     static var frontBrowser: Browser {
-        front.flatMap { !$0.isPopup ? $0 : nil } ?? primary ?? SceneSlot.shared.browser
+        front.flatMap { !$0.isPopup && !$0.privateWindow ? $0 : nil } ?? primary ?? SceneSlot.shared.browser
     }
 
     static func register(_ browser: Browser) {
@@ -176,6 +178,25 @@ enum Browsers {
         open(browser, frame: nil)
     }
 
+    /// ⇧⌘N, with Settings › Tabs › Private tabs open in a private window:
+    /// a window of its own, as Safari's, its one tab keeping nothing, and
+    /// none of your spaces or pins (see PrivateWindow.swift). Every press a
+    /// new one, as in Safari. `url`: a page to open in it, from Open Link in
+    /// Private Tab or the bookmarks bar's Open in Private Tab.
+    static func newPrivateWindow(opening url: URL? = nil) {
+        // In the profile of the window in front, for its bookmarks bar.
+        let from = frontBrowser
+        var fresh = WindowRecord(space: from.spaceID)
+        if from.folded { fresh.folded = true }
+        let browser = Browser(record: fresh, privateWindow: true)
+        open(browser, frame: nil)
+        if let url, let blank = browser.tabs.first {
+            blank.go(to: url)
+        } else {
+            browser.giveFieldTheKeys()
+        }
+    }
+
     /// Brings a browser's window on screen, the scene's included.
     static func show(_ browser: Browser) {
         // One tucked behind another profile's window: it takes that one's place.
@@ -208,9 +229,9 @@ enum Browsers {
     @discardableResult
     static func ensureWindow() -> Browser {
         bringBack()
-        if let front, front.isOpen, !front.isPopup { return front }
-        if let open = all.last(where: { $0.isOpen && !$0.isPopup }) { return open }
-        let kept = all.first { $0.shut && !$0.isPopup } ?? all.first ?? SceneSlot.shared.browser
+        if let front, front.isOpen, !front.isPopup, !front.privateWindow { return front }
+        if let open = all.last(where: { $0.isOpen && !$0.isPopup && !$0.privateWindow }) { return open }
+        let kept = all.first { $0.shut && !$0.isPopup && !$0.privateWindow } ?? all.first ?? SceneSlot.shared.browser
         show(kept)
         return kept
     }
@@ -462,7 +483,9 @@ enum Browsers {
         browser.cancelFileImport()
         browser.cancelDisplay()
         // A popup goes, and isn't one ⇧⌘T brings back.
-        if browser.isPopup {
+        // So does a private window: nothing of it is kept, for ⇧⌘T or
+        // the next launch.
+        if browser.isPopup || browser.privateWindow {
             retire(browser, remembered: false)
             return
         }
@@ -472,7 +495,9 @@ enum Browsers {
             retire(browser)
             return
         }
-        let others = all.filter { $0 !== browser && $0.isOpen && !$0.isPopup }
+        // A private window left open doesn't count: the last regular window
+        // is kept, as if it were alone, and its tabs aren't lost.
+        let others = all.filter { $0 !== browser && $0.isOpen && !$0.isPopup && !$0.privateWindow }
         guard !others.isEmpty else {
             // Its tucked windows stay with it, kept as they are: the merged
             // window comes back whole.
@@ -514,7 +539,7 @@ enum Browsers {
         all.removeAll { $0 === browser }
         // Its tabs in small windows (Open in Small Window) stay open: another
         // window of the profile keeps them, and writes them down now.
-        if let heir = all.first(where: { $0.isOpen && !$0.isPopup && $0.profileID == browser.profileID }) {
+        if let heir = all.first(where: { $0.isOpen && !$0.isPopup && !$0.privateWindow && $0.profileID == browser.profileID }) {
             LittleWindow.rehome(from: browser, to: heir)
             heir.writeSession(now: true)
         }
@@ -526,7 +551,7 @@ enum Browsers {
             Front.shared.set(all.last { $0.isOpen && !$0.isPopup } ?? all.last { !$0.isPopup })
         }
         if browser.inScene { SceneSlot.shared.refresh() }
-        if owned, let heir = all.first(where: { $0.profileID == browser.profileID && !$0.isPopup }) { heir.takeFiles() }
+        if owned, let heir = all.first(where: { $0.profileID == browser.profileID && !$0.isPopup && !$0.privateWindow }) { heir.takeFiles() }
         if wasPrimary, let next = primary { next.becomePrimary() }
         save(now: true)
     }
@@ -587,7 +612,7 @@ enum Browsers {
     private static var file: URL { Store.file("windows.json") }
 
     /// The windows that are written down, oldest first: popups never come back.
-    static var saved: [Browser] { all.filter { !$0.isPopup } }
+    static var saved: [Browser] { all.filter { !$0.isPopup && !$0.privateWindow } }
 
     /// windows.json: the oldest window's frame and space first, then every
     /// other window whole.
@@ -723,8 +748,9 @@ extension Browser {
     /// How a menu names this window: the page in front, as the Window menu
     /// does, and the space when there are spaces.
     var windowName: String {
+        if privateWindow { return "Private Window" }
         let page = active.map { $0.isBlank ? "New Tab" : $0.label } ?? "Window"
-        var name = prefs.usesSpaces ? "\(page) — \(space.name)" : page
+        var name = showsSpaces ? "\(page) — \(space.name)" : page
         if Profiles.shared.several { name += " (\(Profiles.shared.profile(profileID).name))" }
         return name
     }

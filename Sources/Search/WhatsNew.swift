@@ -132,6 +132,9 @@ enum WhatsNew {
         Toggle(title: "Links from pins open in a new tab", detail: "A link clicked in a pinned tab opens in a tab of its own, and the pin stays on its page.",
                since: "1.0.20", get: { $0.pinLinksOpenTabs }, set: { $0.pinLinksOpenTabs = $1 }),
 
+        Toggle(title: "Private tabs open in a private window", detail: "⇧⌘N opens a window of its own with none of your spaces or pins, as Safari's.",
+               since: "1.0.24", get: { $0.privateWindows }, set: { $0.privateWindows = $1 }),
+
         Toggle(title: "Keep the window when its last tab closes", detail: "⌘W on the last, empty tab leaves it there, as in Arc; ⇧⌘W still closes the window.",
                since: "1.0.20", get: { $0.keepWindowAfterLast }, set: { $0.keepWindowAfterLast = $1 }),
 

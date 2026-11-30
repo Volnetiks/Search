@@ -444,11 +444,17 @@ extension Browser {
     /// profile shown. None with spaces off, and while a new one is being
     /// made, as the dot has.
     var wash: SpaceLook? {
-        prefs.usesSpaces && !makingSpace ? washSpace.look : nil
+        // A private window wears its own colour, whatever the spaces'
+        // (see PrivateWindow.swift).
+        if privateWindow { return PrivateLook.wash }
+        return prefs.usesSpaces && !makingSpace ? washSpace.look : nil
     }
 
     /// How strongly the wash is drawn: the space on screen's strength.
-    var washStrength: SpaceStrength { wash == nil ? .subtle : washSpace.washStrength }
+    var washStrength: SpaceStrength {
+        if privateWindow { return PrivateLook.strength }
+        return wash == nil ? .subtle : washSpace.washStrength
+    }
 
     /// The space the wash is of: the one a click is taking you to, already,
     /// or the one on screen. Waiting for the switch itself, the old colour
@@ -476,7 +482,7 @@ extension Browser {
     func switchSpace(to id: UUID) {
         // Here now, or somewhere else after all: the wash goes by spaceID again.
         if spaceHeading != nil { spaceHeading = nil }
-        guard prefs.usesSpaces else { return }
+        guard showsSpaces else { return }
         if merges, !spaces.contains(where: { $0.id == id }), Spaces.known[id] != nil {
             Browsers.join(space: id, from: self)
             return
@@ -561,7 +567,7 @@ extension Browser {
         // folded away, or with the icon up beside the helm, at the bottom.
         // With a button per space there is no dot to say it: at the bottom.
         if !arrivedQuietly(at: id), prefs.showsSpaceButtons || folded && !peeking
-            || SideBar.doorsUp(prefs, width: prefs.columnWidth, fullScreen: fullScreen, spaces: SpaceButtons.count(prefs, spaces)) {
+            || SideBar.doorsUp(prefs, width: prefs.columnWidth, fullScreen: fullScreen, spaces: SpaceButtons.count(prefs, shownSpaces)) {
             announce(space.name)
         }
     }
@@ -648,7 +654,7 @@ extension Browser {
     /// profile's with profiles in one window. Stops at the ends, as the
     /// swipe does (idea 761).
     func stepSpace(_ step: Int) {
-        guard prefs.usesSpaces else { return }
+        guard showsSpaces else { return }
         let list = everySpace
         let shown = spaceComing ?? spaceID
         guard let here = list.firstIndex(where: { $0.id == shown }) else { return }
@@ -663,7 +669,7 @@ extension Browser {
     /// frames are never drawn, so the bench's), the space at once.
     func goToSpace(_ id: UUID) {
         let shown = spaceComing ?? spaceID
-        guard prefs.usesSpaces, id != shown, !makingSpace, !Motion.reduced,
+        guard showsSpaces, id != shown, !makingSpace, !Motion.reduced,
               let to = spaces.firstIndex(where: { $0.id == id }),
               let here = spaces.firstIndex(where: { $0.id == shown }),
               !NSApp.isHidden || SpaceSwipe.glidesHidden
@@ -1036,7 +1042,7 @@ struct SpaceButtons: View {
     }
 
     var body: some View {
-        if SpaceButtons.count(browser.prefs, browser.spaces) > 0 {
+        if SpaceButtons.count(browser.prefs, browser.shownSpaces) > 0 {
             let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
             let numbers = browser.spaceShortcutNumbers
             layout {

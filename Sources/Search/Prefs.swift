@@ -664,6 +664,12 @@ final class Preferences: ObservableObject {
     @Published var keepWindowAfterLast: Bool {
         didSet { store.set(keepWindowAfterLast, forKey: "tabs.keepWindow") }
     }
+    /// ⇧⌘N opens a private window of its own, as Safari's, rather than a
+    /// private tab among the others (see PrivateWindow.swift). Off unless
+    /// asked for.
+    @Published var privateWindows: Bool {
+        didSet { store.set(privateWindows, forKey: "tabs.privateWindow") }
+    }
     /// Closing the tab on screen goes back to the one viewed before it
     /// rather than the neighbour (see Browser.close). Off unless asked for.
     @Published var closeGoesBack: Bool {
@@ -1712,6 +1718,7 @@ final class Preferences: ObservableObject {
         // Built in, with no switch since 27 Nov 2026; a choice made before stands (see Retired).
         newTabAfterLast = Retired.on("tabs.newAfterLast", store)
         keepWindowAfterLast = store.bool(forKey: "tabs.keepWindow")
+        privateWindows = store.bool(forKey: "tabs.privateWindow")
         closeGoesBack = store.bool(forKey: "tabs.closeGoesBack")
         // Built in, with no switch since 27 Nov 2026; a choice made before stands (see Retired).
         undoReopensTab = Retired.on("tabs.undoReopens", store)

@@ -317,7 +317,8 @@ final class Links: NSObject, NSApplicationDelegate {
     /// browser has them (idea 1490).
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        for (title, action) in [("New Window", #selector(newWindow)), ("New Private Tab", #selector(newPrivateTab))] {
+        let shy = Shared.prefs.privateWindows ? "New Private Window" : "New Private Tab"
+        for (title, action) in [("New Window", #selector(newWindow)), (shy, #selector(newPrivateTab))] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self
             menu.addItem(item)

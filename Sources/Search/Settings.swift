@@ -1046,6 +1046,7 @@ struct SettingsPanel: View {
             .pickerStyle(.menu)
             .fixedSize()
         case "tabs.keepWindow": Switch(on: $prefs.keepWindowAfterLast)
+        case "tabs.privateWindow": Switch(on: $prefs.privateWindows)
         case "tabs.closeGoesBack": Switch(on: $prefs.closeGoesBack)
         case "home.tiles": Switch(on: $prefs.homeTiles)
         case "tabs.switcherBehindFirst": Switch(on: $prefs.switcherBehindFirst)

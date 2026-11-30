@@ -93,7 +93,7 @@ struct TabBar: View {
                             .padding(.trailing, AddressLine.after)
                             .zIndex(2)
                     }
-                    if browser.prefs.usesSpaces && !browser.prefs.showsSpaceButtons { SpaceDot(browser: browser).zIndex(1) }
+                    if browser.showsSpaces && !browser.prefs.showsSpaceButtons { SpaceDot(browser: browser).zIndex(1) }
 
                     // The tabs, in a run of their own. While they fit, it is
                     // exactly as wide as they are and nothing about the row
@@ -687,7 +687,7 @@ struct TabBar: View {
     /// With a button per space, nothing: they are among the doors at the
     /// far end (SpaceButtons), measured with them.
     private var dot: CGFloat {
-        browser.prefs.usesSpaces && !browser.prefs.showsSpaceButtons ? SpaceDot.width + Metrics.tabGap : 0
+        browser.showsSpaces && !browser.prefs.showsSpaceButtons ? SpaceDot.width + Metrics.tabGap : 0
     }
 
     /// Every loose tab is the same width, so the cross is always in the same
@@ -989,7 +989,7 @@ private struct TabPill: View, Equatable {
         var room = width - Metrics.tabFixed
         if tab.isBlank { room += Metrics.tabMark + Metrics.tabSpacing }
         if tab.bench && !tab.agent { room -= Metrics.tabGlyph + Metrics.tabSpacing }
-        if tab.shy { room -= Metrics.tabGlyph + Metrics.tabSpacing }
+        if tab.shy && !browser.privateWindow { room -= Metrics.tabGlyph + Metrics.tabSpacing }
         if tab.recording { room -= Metrics.tabGlyph + Metrics.tabSpacing }
         if !tab.blockedPopups.isEmpty { room -= Metrics.tabSign + Metrics.tabSpacing }
         if tab.translation != nil { room -= Metrics.tabSign + Metrics.tabSpacing }
@@ -1067,7 +1067,7 @@ private struct TabPill: View, Equatable {
                 loose
             }
         }
-        .background { if tab.shy { PrivateRowTint(live: live) } }
+        .background { if tab.shy && !browser.privateWindow { PrivateRowTint(live: live) } }
         .background { ground.animation(Motion.quick, value: rowCarrying) }
         .overlay {
             if selected {
@@ -1181,8 +1181,9 @@ private struct TabPill: View, Equatable {
                         .foregroundStyle(colour.opacity(0.7))
                         .help("Opened by a script")
                 }
-                // Only on the tabs that keep nothing, among those that keep everything.
-                if tab.shy { PrivateMark() }
+                // Only on the tabs that keep nothing, among those that keep
+                // everything: in a private window the window says it.
+                if tab.shy, !browser.privateWindow { PrivateMark() }
                 if tab.recording {
                     // An extension recording from this page (RecordingIndicator).
                     Image(systemName: "record.circle")
@@ -2014,7 +2015,7 @@ struct TabMenu: View {
                 .disabled(browser.pickedSplit == nil)
         }
         // Into a window already open, as Move to Window lists them.
-        let others = Browsers.all.filter { $0 !== browser && $0.isOpen && !$0.isPopup && $0.profileID == browser.profileID }
+        let others = Browsers.all.filter { $0 !== browser && $0.isOpen && !$0.isPopup && $0.privateWindow == browser.privateWindow && $0.profileID == browser.profileID }
         if !others.isEmpty, picked.allSatisfy({ $0.pin == nil && !$0.bench }) {
             Menu("Move to Window") {
                 ForEach(Array(others.enumerated()), id: \.offset) { _, other in
@@ -2139,7 +2140,7 @@ struct TabMenu: View {
             Button("Delete") { browser.deletePin(tab) }
         }
         // A shared pin is in every space already: nowhere to move it.
-        if browser.prefs.usesSpaces, !tab.bench, !tab.everywhere,
+        if browser.showsSpaces, !tab.bench, !tab.everywhere,
            tab.address.flatMap({ Browser.extensionHost(of: $0) }) == nil {
             Menu("Move to Space") {
                 ForEach(browser.spaces.filter { $0.id != browser.spaceID }) { space in
@@ -2197,7 +2198,7 @@ struct TabMenu: View {
         }
         if tab.pin == nil, !tab.bench {
             // Another window, or a new one (see Browser.moveToWindow).
-            let others = Browsers.all.filter { $0 !== browser && $0.isOpen && !$0.isPopup && $0.profileID == browser.profileID }
+            let others = Browsers.all.filter { $0 !== browser && $0.isOpen && !$0.isPopup && $0.privateWindow == browser.privateWindow && $0.profileID == browser.profileID }
             if others.isEmpty {
                 Button("Move to New Window") { browser.moveToWindow(tab, nil) }
                     .disabled(browser.tabs.count < 2)

@@ -100,7 +100,7 @@ struct SearchApp: App {
                 }
                 Button("New Tab") { browser.launch() }
                     .shortcut("file.newTab")
-                Button("New Private Tab") { browser.newShyTab() }
+                Button(browser.prefs.privateWindows && !browser.privateWindow ? "New Private Window" : "New Private Tab") { browser.newShyTab() }
                     .shortcut("file.newPrivateTab")
                 Button(browser.reopenTitle) { browser.reopen() }
                     .shortcut("file.reopen")
