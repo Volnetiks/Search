@@ -2556,11 +2556,7 @@ private struct SideRow: View, Equatable {
                             .foregroundStyle(colour.opacity(0.7))
                             .help("Opened by a script")
                     }
-                    if tab.shy {
-                        Image(systemName: "eye.slash")
-                            .font(.system(size: 9))
-                            .foregroundStyle(colour.opacity(0.7))
-                    }
+                    if tab.shy { PrivateMark() }
                     if tab.recording {
                         // An extension recording from this page (RecordingIndicator).
                         Image(systemName: "record.circle")
@@ -2668,6 +2664,7 @@ private struct SideRow: View, Equatable {
         .animation(Motion.quick, value: tab.blockedPopups.isEmpty)
         .animation(Motion.quick, value: tab.translation == nil)
         .animation(Motion.quick, value: peeking)
+        .background { if tab.shy { PrivateRowTint(live: live) } }
         .background { ground.animation(Motion.quick, value: live) }
         .overlay {
             if selected {

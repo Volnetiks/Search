@@ -1067,6 +1067,7 @@ private struct TabPill: View, Equatable {
                 loose
             }
         }
+        .background { if tab.shy { PrivateRowTint(live: live) } }
         .background { ground.animation(Motion.quick, value: rowCarrying) }
         .overlay {
             if selected {
@@ -1180,12 +1181,8 @@ private struct TabPill: View, Equatable {
                         .foregroundStyle(colour.opacity(0.7))
                         .help("Opened by a script")
                 }
-                if tab.shy {
-                    // Quiet, and only on the tabs that keep nothing.
-                    Image(systemName: "eye.slash")
-                        .font(.system(size: 9))
-                        .foregroundStyle(colour.opacity(0.7))
-                }
+                // Only on the tabs that keep nothing, among those that keep everything.
+                if tab.shy { PrivateMark() }
                 if tab.recording {
                     // An extension recording from this page (RecordingIndicator).
                     Image(systemName: "record.circle")
